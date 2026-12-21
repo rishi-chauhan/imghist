@@ -51,7 +51,8 @@ dev = [
 imghist = "image_array_and_histogram.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/rishi-chauhan/imghist"
+Homepage = "https://rishi-chauhan.github.io/imghist/"
+Repository = "https://github.com/rishi-chauhan/imghist"
 "Issue Tracker" = "https://github.com/rishi-chauhan/imghist/issues"
 Changelog = "https://github.com/rishi-chauhan/imghist/blob/master/CHANGELOG.md"
 
