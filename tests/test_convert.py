@@ -3,7 +3,7 @@ import pytest
 from PIL import Image
 
 from image_array_and_histogram import array_to_image, get_image_array
-from image_array_and_histogram._convert import _to_array
+from image_array_and_histogram._convert import _to_pixels
 
 # ---------------------------------------------------------------- get_image_array
 
@@ -101,7 +101,11 @@ def test_get_image_array_rejects_arrays_and_bad_mode():
         get_image_array(Image.new("L", (1, 1)), mode="grey")  # type: ignore[arg-type]
 
 
-# ---------------------------------------------------------------- _to_array
+# ---------------------------------------------------------------- _to_pixels
+
+
+def _to_array(image, channels):
+    return np.asarray(_to_pixels(image, channels))
 
 
 def test_rgb_uint8_array_gray_matches_pil_image(rgb_u8):
