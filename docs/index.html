@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>imghist: fast image histograms in Python with NumPy and Pillow</title>
-<meta name="description" content="imghist (image-array-and-histogram on PyPI) is a Python library and command-line tool for image histograms, exposure statistics and histogram comparison with NumPy and Pillow.">
+<meta name="description" content="Image histograms and exposure checks for Python. imghist finds blown-out, too-dark and washed-out images, one photo or a whole dataset at a time, with NumPy and Pillow.">
 <link rel="canonical" href="https://rishi-chauhan.github.io/imghist/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="imghist: fast image histograms in Python with NumPy and Pillow">
-<meta property="og:description" content="imghist (image-array-and-histogram on PyPI) is a Python library and command-line tool for image histograms, exposure statistics and histogram comparison with NumPy and Pillow.">
+<meta property="og:description" content="Image histograms and exposure checks for Python. imghist finds blown-out, too-dark and washed-out images, one photo or a whole dataset at a time, with NumPy and Pillow.">
 <meta property="og:url" content="https://rishi-chauhan.github.io/imghist/">
 <meta property="og:image" content="https://rishi-chauhan.github.io/imghist/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c0c0c">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "imghist", "alternateName": "imghist", "description": "imghist (image-array-and-histogram on PyPI) is a Python library and command-line tool for image histograms, exposure statistics and histogram comparison with NumPy and Pillow.", "url": "https://rishi-chauhan.github.io/imghist/", "codeRepository": "https://github.com/rishi-chauhan/imghist", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "author": {"@type": "Person", "name": "Rishi Chauhan", "url": "https://github.com/rishi-chauhan"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "imghist", "alternateName": "imghist", "description": "Image histograms and exposure checks for Python. imghist finds blown-out, too-dark and washed-out images, one photo or a whole dataset at a time, with NumPy and Pillow.", "url": "https://rishi-chauhan.github.io/imghist/", "codeRepository": "https://github.com/rishi-chauhan/imghist", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows", "author": {"@type": "Person", "name": "Rishi Chauhan", "url": "https://github.com/rishi-chauhan"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0c0c'/%3E%3Cpath d='M4 26V20h4v6zM10 26V12h4v14z' fill='%23ff4d4d'/%3E%3Cpath d='M16 26V6h4v20z' fill='%2333d17a'/%3E%3Cpath d='M22 26V15h4v11z' fill='%234d8dff'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -86,7 +86,7 @@ footer{padding-block:28px;color:var(--soft)}footer .in{display:flex;flex-wrap:wr
 <header>
 <div class="pad"><div class="in">
 <nav aria-label="Main"><a href="#top">imghist</a><a class="opt" href="#code">Usage</a><a href="https://pypi.org/project/image-array-and-histogram/">PyPI</a><a href="https://github.com/rishi-chauhan/imghist">GitHub</a></nav>
-<div class="head" id="top"><h1>imghist</h1><div><p>Fast image histograms, exposure statistics and histogram comparison for Python. Built on NumPy and Pillow, with a command line tool.</p><div class="pip"><code id="pip">pip install image-array-and-histogram</code><button id="copy" type="button">Copy</button></div></div></div>
+<div class="head" id="top"><h1>imghist</h1><div><p>Image histograms and exposure checks for Python. Find the blown-out, too-dark and washed-out images in a folder of thousands, before they end up in your model or your gallery.</p><div class="pip"><code id="pip">pip install image-array-and-histogram</code><button id="copy" type="button">Copy</button></div></div></div>
 </div></div>
 <canvas id="pic" width="960" height="400" role="img" aria-label="A mountain valley at sunset, or the photo you opened"></canvas>
 <canvas id="plot" role="img" aria-label="Live histogram of the picture above"></canvas>
@@ -94,24 +94,25 @@ footer{padding-block:28px;color:var(--soft)}footer .in{display:flex;flex-wrap:wr
 <div class="axis"><span>0, black</span><span>128</span><span>255, white</span></div>
 <div class="ctl"><label for="ev"><span>Exposure <output id="evo">0.0 EV</output></span><input id="ev" type="range" min="-3" max="3" step="0.1" value="0"></label><label for="con"><span>Contrast <output id="cono">1.0</output></span><input id="con" type="range" min="0.3" max="2.5" step="0.1" value="1"></label><button class="b" id="rgb" type="button" aria-pressed="true">RGB</button><button class="b" id="reset" type="button">Reset</button><label class="b" style="flex:none" for="file">Open your photo<input id="file" type="file" accept="image/*"></label></div>
 <dl class="stats"><div><dt>Mean</dt><dd id="mean">–</dd></div><div><dt>Median</dt><dd id="median">–</dd></div><div><dt>Std</dt><dd id="std">–</dd></div><div><dt>Entropy, bits</dt><dd id="ent">–</dd></div><div><dt>Clipped low</dt><dd id="lo">–</dd></div><div><dt>Clipped high</dt><dd id="hi">–</dd></div></dl>
-<p class="fine">Computed live on the gray channel, using the same definitions as <code>hist_stats()</code>. This demo runs in your browser and your photo is never uploaded.</p>
+<p class="fine">Drag exposure up until "Clipped high" turns red. That's detail you can't get back. These are the numbers <code>hist_stats()</code> gives you for the gray channel. Try your own photo: it stays in your browser.</p>
 </div></div>
 </header>
 <main>
 <section class="cmp pad band"><div class="in">
-<div><h2>How far did you push it?</h2><p>Five ways to measure the distance between two histograms, here between the original picture and your edit. Give it a nudge.</p><div class="links" style="margin-top:22px"><button class="b" type="button" data-ev="-1">Darken a stop</button><button class="b" type="button" data-ev="1">Brighten a stop</button></div></div>
+<div><h2>How different are two images?</h2><p>Check whether a camera's exposure has drifted, or how much an edit changed. <code>compare_hist()</code> scores two histograms, five ways to choose from. Here it compares the original picture with your edit.</p><div class="links" style="margin-top:22px"><button class="b" type="button" data-ev="-1">Darken a stop</button><button class="b" type="button" data-ev="1">Brighten a stop</button></div></div>
 <dl class="score" id="score"></dl>
 </div></section>
 <section class="why pad band"><div class="in">
-<h2>What Pillow's own histogram doesn't give you</h2>
+<h2>When Pillow's histogram isn't enough</h2>
+<p style="margin-top:18px;font-size:18px;max-width:60ch;color:#444">If you only need 256 bins for one 8-bit photo, <code>img.histogram()</code> already does that. Use this when your question is harder.</p>
 <ul>
-<li><svg viewBox="0 0 112 84" aria-hidden="true"><g style="mix-blend-mode:screen"><path d="M8 74Q28 74 38 34T62 74z" fill="#ff4d4d"/></g><path d="M34 74Q50 74 58 18T84 74z" fill="#33d17a" style="mix-blend-mode:screen"/><path d="M60 74Q76 74 84 40T104 74z" fill="#4d8dff" style="mix-blend-mode:screen"/></svg><div><h3>Every channel, full depth</h3><p>Gray or RGB, for 8-bit, 16-bit and float images, with nothing squashed down to 8 bits.</p></div></li>
-<li><svg viewBox="0 0 112 84" aria-hidden="true"><path d="M8 74Q50 70 72 46T98 30V74z" fill="#888"/><path d="M98 10h6v64h-6z" fill="#ff4d4d"/></svg><div><h3>Exposure at a glance</h3><p>Percentiles, entropy, crushed shadows and blown highlights from a single call.</p></div></li>
-<li><svg viewBox="0 0 112 84" aria-hidden="true"><rect x="12" y="14" width="40" height="28" fill="#4d8dff"/><rect x="20" y="22" width="40" height="28" fill="#33d17a"/><rect x="28" y="30" width="40" height="28" fill="#ff4d4d"/><path d="M76 72V50h8v22zM87 72V26h8v46zM98 72V40h8v32z" fill="#f3f3f3"/></svg><div><h3>Whole datasets</h3><p>Stream thousands of images into one histogram without holding them in memory.</p></div></li>
-<li><svg viewBox="0 0 112 84" aria-hidden="true"><path d="M8 20h64v9H8zM8 37h96v9H8zM8 54h40v9H8z" fill="#33d17a"/></svg><div><h3>Vectorised throughout</h3><p>The hot paths are NumPy and Pillow's C code, never Python loops. Fully typed.</p></div></li>
+<li><svg viewBox="0 0 112 84" aria-hidden="true"><g style="mix-blend-mode:screen"><path d="M8 74Q28 74 38 34T62 74z" fill="#ff4d4d"/></g><path d="M34 74Q50 74 58 18T84 74z" fill="#33d17a" style="mix-blend-mode:screen"/><path d="M60 74Q76 74 84 40T104 74z" fill="#4d8dff" style="mix-blend-mode:screen"/></svg><div><h3>"My images are 16-bit"</h3><p>They stay 16-bit. Float images work too, in gray or RGB, without being squeezed into 256 levels first.</p></div></li>
+<li><svg viewBox="0 0 112 84" aria-hidden="true"><path d="M8 74Q50 70 72 46T98 30V74z" fill="#888"/><path d="M98 10h6v64h-6z" fill="#ff4d4d"/></svg><div><h3>"Which ones are badly exposed?"</h3><p>One call tells you how much of an image is pure black or pure white, plus its median, percentiles and entropy.</p></div></li>
+<li><svg viewBox="0 0 112 84" aria-hidden="true"><rect x="12" y="14" width="40" height="28" fill="#4d8dff"/><rect x="20" y="22" width="40" height="28" fill="#33d17a"/><rect x="28" y="30" width="40" height="28" fill="#ff4d4d"/><path d="M76 72V50h8v22zM87 72V26h8v46zM98 72V40h8v32z" fill="#f3f3f3"/></svg><div><h3>"What does my whole dataset look like?"</h3><p>Add image after image into a single histogram. Memory use stays flat, because each photo is dropped once it's counted.</p></div></li>
+<li><svg viewBox="0 0 112 84" aria-hidden="true"><path d="M8 20h64v9H8zM8 37h96v9H8zM8 54h40v9H8z" fill="#33d17a"/></svg><div><h3>"Will it take all night?"</h3><p>Pixels are counted in compiled NumPy and Pillow code, never in a Python loop. The command line tool can use every CPU core.</p></div></li>
 </ul></div></section>
 <section class="code pad band" id="code"><div class="in">
-<h2>A few lines, or one command</h2>
+<h2>From one photo to the whole folder</h2>
 <div class="cols"><div><h3>In Python</h3><pre tabindex="0"><span class="k">from</span> PIL <span class="k">import</span> Image
 <span class="k">from</span> image_array_and_histogram <span class="k">import</span> (
     get_hist, hist_stats)
@@ -124,14 +125,15 @@ stats.median, stats.entropy, stats.clipped_high</pre></div>
 <div><h3>In the terminal</h3><pre tabindex="0"><span class="c"># one photo</span>
 imghist stats photo.jpg
 
-<span class="c"># a whole folder, on every CPU core</span>
-imghist stats ./dataset -r --channels rgb -j 0
+<span class="c"># every photo in a folder, as a spreadsheet</span>
+imghist stats ./dataset -r -j 0 \
+  --per-file --format csv -o report.csv
 
 <span class="c"># are these two alike?</span>
 imghist compare day.jpg night.jpg \
   --method bhattacharyya</pre></div></div>
 </div></section>
-<section class="go pad band"><div class="in"><h2>Python 3.11 or newer.<br>MIT licensed.</h2><div class="links"><a class="b" href="https://github.com/rishi-chauhan/imghist#api-reference">Read the API reference</a><a class="b" href="https://github.com/rishi-chauhan/imghist">View on GitHub</a></div></div></section>
+<section class="go pad band"><div class="in"><div><h2>Try it on one image</h2><p style="margin-top:14px;font-size:18px;max-width:46ch">Free and MIT licensed. Needs Python 3.11 or newer, and installs only NumPy and Pillow.</p></div><div class="links"><a class="b" href="https://github.com/rishi-chauhan/imghist#api-reference">Read the API reference</a><a class="b" href="https://github.com/rishi-chauhan/imghist">View on GitHub</a></div></div></section>
 </main>
 <footer class="pad"><div class="in"><span>By <a href="https://github.com/rishi-chauhan">Rishi Chauhan</a></span><a href="https://rishi-chauhan.github.io/expense_tracker/">Paisa Kidhar Gaya?!</a><a href="https://rishi-chauhan.github.io/bas-kar-bhai/">Bas Kar Bhai</a></div></footer>
 <script>{
