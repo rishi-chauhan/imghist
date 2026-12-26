@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/image-array-and-histogram?label=Python)](https://pypi.org/project/image-array-and-histogram/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Fast image histograms, exposure statistics and histogram comparison for NumPy and Pillow,
+Image histograms, exposure statistics and histogram comparison for NumPy and Pillow,
 with a command-line tool.
 
 If you just need a 256-bin histogram of one image, `img.convert("L").histogram()` is enough.
