@@ -105,7 +105,7 @@ clipped   low 0.41%  high 1.87%
 | `--bins` | `256` | number of bins |
 | `--range LO HI` | dtype default | histogram range; required for float images and to mix 8/16-bit images |
 | `--per-file` | off | also report each file |
-| `--flag-above STAT VALUE` | none | report only the files where `STAT` is above `VALUE` (not in 2.1.2, see below) |
+| `--flag-above STAT VALUE` | none | report only the files where `STAT` is above `VALUE` |
 | `--flag-below STAT VALUE` | none | the same, for below |
 | `--format` | `text` | `text`, `json` or `csv` |
 | `--width` | `64` | width of the text histogram |
@@ -115,9 +115,6 @@ clipped   low 0.41%  high 1.87%
 | `-o, --output FILE` | stdout | write the report to a file |
 
 ### Finding badly exposed images
-
-> Not in 2.1.2 on PyPI yet. Until the next release, install from GitHub:
-> `pip install git+https://github.com/rishi-chauhan/imghist`
 
 You set the limits, and only the files past any of them are listed:
 
