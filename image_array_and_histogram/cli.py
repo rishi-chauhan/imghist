@@ -3,19 +3,30 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, UnidentifiedImageError
 
 from . import __version__
 from ._accumulator import HistAccumulator
 from ._compare import METHOD_INFO, compare_hist
-from ._report import Report, StatsDict, render_csv, render_json, render_text, save_plot, stats_dicts
+from ._report import (
+    CSV_FIELDS,
+    Report,
+    StatsDict,
+    render_csv,
+    render_json,
+    render_text,
+    save_plot,
+    stats_dicts,
+)
 from ._types import Channels
 
 DEFAULT_EXTS = ".png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.gif"
@@ -24,6 +35,9 @@ _EXPECTED_ERRORS = (OSError, UnidentifiedImageError, ValueError, Image.Decompres
 
 class _StrictFailure(Exception):
     """Raised to stop processing on the first unreadable file with ``--strict``."""
+
+
+_Flag = tuple[str, bool, float]  # stat, above (else below), limit
 
 
 @dataclass(frozen=True)
@@ -61,6 +75,39 @@ def _exts(text: str) -> frozenset[str]:
     if not exts:
         raise argparse.ArgumentTypeError("expected at least one extension")
     return frozenset(e if e.startswith(".") else f".{e}" for e in exts)
+
+
+class _FlagAction(argparse.Action):
+    """Append ``(stat, above, limit)``; ``const`` says whether the option means "above"."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        stat, text = values
+        if stat not in CSV_FIELDS[2:]:
+            raise argparse.ArgumentError(self, f"STAT must be one of {', '.join(CSV_FIELDS[2:])}")
+        try:
+            limit = float(text)
+        except ValueError:
+            raise argparse.ArgumentError(self, f"expected a number, got {text!r}") from None
+        if not (0 <= limit <= 1 if stat.startswith("clipped") else math.isfinite(limit)):
+            wanted = "a fraction from 0 to 1" if stat.startswith("clipped") else "a finite number"
+            raise argparse.ArgumentError(self, f"{stat} needs {wanted}, got {text!r}")
+        setattr(namespace, self.dest, [*getattr(namespace, self.dest), (stat, self.const, limit)])
+
+
+def _is_flagged(stats: StatsDict, flags: Sequence[_Flag]) -> bool:
+    """Whether any channel is beyond any of the limits."""
+    channels = [stats] if "count" in stats else list(stats.values())
+    return any(
+        s[stat] > limit if above else s[stat] < limit
+        for s in channels
+        for stat, above, limit in flags
+    )
 
 
 def _discover(paths: Sequence[str], recursive: bool, exts: frozenset[str]) -> list[Path]:
@@ -120,7 +167,9 @@ def _run(paths: list[Path], job: _Job, jobs: int) -> Iterator[_Result]:
 def _accumulate(paths: list[Path], job: _Job, args: argparse.Namespace) -> tuple[Report, int]:
     """Process files into a report; return it with the number of failures."""
     total = HistAccumulator(channels=job.channels, bins=job.bins, value_range=job.value_range)
-    report = Report(total, skipped=0, integer_axis=job.value_range is None)
+    flags: list[_Flag] = getattr(args, "flags", [])
+    rule = " or ".join(f"{stat} {'>' if above else '<'} {v:g}" for stat, above, v in flags)
+    report = Report(total, skipped=0, integer_axis=job.value_range is None, flag_rule=rule)
     for res in _run(paths, job, args.jobs):
         error = res.error
         if res.acc is not None:
@@ -135,7 +184,7 @@ def _accumulate(paths: list[Path], job: _Job, args: argparse.Namespace) -> tuple
             report.skipped += 1
             if args.strict:
                 raise _StrictFailure
-        elif res.stats is not None:
+        elif res.stats is not None and (not flags or _is_flagged(res.stats, flags)):
             report.per_file.append((res.path, res.stats))
     return report, report.skipped
 
@@ -167,7 +216,7 @@ def _write(text: str, output: str | None) -> None:
 
 
 def _cmd_stats(args: argparse.Namespace) -> int:
-    report = _collect(args.paths, args, _job(args, args.per_file))
+    report = _collect(args.paths, args, _job(args, args.per_file or bool(args.flags)))
     if report is None:
         return 1
     if args.format == "json":
@@ -253,6 +302,19 @@ def build_parser() -> argparse.ArgumentParser:
     stats.add_argument("paths", nargs="+", metavar="PATH", help="image files or directories")
     _add_common(stats)
     stats.add_argument("--per-file", action="store_true", help="also report each file")
+    for above in (True, False):
+        word = "above" if above else "below"
+        stats.add_argument(
+            f"--flag-{word}",
+            action=_FlagAction,
+            const=above,
+            dest="flags",
+            default=[],
+            nargs=2,
+            metavar=("STAT", "VALUE"),
+            help=f"report only files where STAT is {word} VALUE, e.g. "
+            f"{'clipped_high 0.05' if above else 'median 40'} (repeatable; any match counts)",
+        )
     stats.add_argument("--format", choices=("text", "json", "csv"), default="text")
     stats.add_argument(
         "--width",

@@ -12,7 +12,7 @@ If you just need a 256-bin histogram of one image, `img.convert("L").histogram()
 This library adds what the built-ins don't: per-channel and 16-bit/float histograms, exposure
 statistics (percentiles, clipping, entropy), histogram comparison, streaming accumulation over
 whole datasets, and the `imghist` CLI. It depends only on NumPy and Pillow, and the hot paths
-are vectorised (`np.bincount` and Pillow's C code, never Python loops).
+are vectorised (Pillow's C code for 8-bit data and `np.bincount` for 16-bit, never Python loops).
 
 ## Installation
 
@@ -105,12 +105,31 @@ clipped   low 0.41%  high 1.87%
 | `--bins` | `256` | number of bins |
 | `--range LO HI` | dtype default | histogram range; required for float images and to mix 8/16-bit images |
 | `--per-file` | off | also report each file |
+| `--flag-above STAT VALUE` | none | report only the files where `STAT` is above `VALUE` (not in 2.1.2, see below) |
+| `--flag-below STAT VALUE` | none | the same, for below |
 | `--format` | `text` | `text`, `json` or `csv` |
 | `--width` | `64` | width of the text histogram |
 | `--plot FILE` | none | save a plot (needs the `[plot]` extra) |
 | `-j, --jobs` | `1` | worker processes; `0` = one per CPU |
 | `--strict` | off | stop at the first unreadable file instead of skipping it |
 | `-o, --output FILE` | stdout | write the report to a file |
+
+### Finding badly exposed images
+
+> Not in 2.1.2 on PyPI yet. Until the next release, install from GitHub:
+> `pip install git+https://github.com/rishi-chauhan/imghist`
+
+You set the limits, and only the files past any of them are listed:
+
+```bash
+imghist stats ./dataset -r --flag-above clipped_high 0.05 --flag-below median 40 --format csv
+```
+
+`STAT` is any CSV column from `count` to `clipped_high`: `mean`, `std`, `min`, `max`, `median`,
+`p1` to `p99`, `entropy`, `clipped_low`. The clipped values are fractions, so `0.05` means 5% of
+the pixels. Both options can be repeated, and one match is enough. With `--channels rgb`, one
+channel past a limit is enough. The totals still cover every image, and flagged files don't change
+the exit code.
 
 `imghist compare A B` accepts files or directories (a directory is accumulated into one
 histogram) and the same discovery options, plus `--method` and `--format text|json`.

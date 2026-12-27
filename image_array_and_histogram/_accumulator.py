@@ -7,7 +7,7 @@ from collections.abc import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from ._convert import _check_channels, _to_array
+from ._convert import _check_channels, _to_pixels
 from ._histogram import (
     ValueRange,
     _check_bins,
@@ -15,9 +15,10 @@ from ._histogram import (
     _histogram_with_edges,
     _is_dtype_range,
     default_range,
+    dtype_of,
 )
 from ._stats import DEFAULT_PERCENTILES, HistStats, stats_for
-from ._types import Channels, ImageInput
+from ._types import Channels, ImageInput, Pixels
 
 
 class HistAccumulator:
@@ -67,19 +68,20 @@ class HistAccumulator:
             f"value_range={self._range}, n_images={self._n_images})"
         )
 
-    def _range_for(self, arr: NDArray[np.generic]) -> ValueRange:
+    def _range_for(self, pixels: Pixels) -> ValueRange:
         if self._explicit_range:
             assert self._range is not None
             return self._range
-        if not _is_dtype_range(arr.dtype):
+        dtype = dtype_of(pixels)
+        if not _is_dtype_range(dtype):
             raise ValueError(
-                f"{arr.dtype} images need an explicit value_range: their default range "
+                f"{dtype} images need an explicit value_range: their default range "
                 "depends on each image's data, so bins would not line up across images"
             )
-        rng = default_range(arr)
+        rng = default_range(pixels)
         if self._range is not None and rng != self._range:
             raise ValueError(
-                f"image dtype {arr.dtype} implies value_range {rng}, but earlier images used "
+                f"image dtype {dtype} implies value_range {rng}, but earlier images used "
                 f"{self._range}; pass value_range explicitly to mix bit depths"
             )
         return rng
@@ -98,9 +100,9 @@ class HistAccumulator:
             For invalid input, or when the image's dtype doesn't fit the
             accumulator's range (see the class docstring).
         """
-        arr = _to_array(image, self._channels)
-        rng = self._range_for(arr)
-        counts, _ = _histogram_with_edges(arr, self._bins, rng)
+        pixels = _to_pixels(image, self._channels)
+        rng = self._range_for(pixels)
+        counts, _ = _histogram_with_edges(pixels, self._bins, rng)
         self._range = rng
         self._counts += counts
         self._n_images += 1

@@ -3,6 +3,7 @@ import io
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -213,6 +214,74 @@ def test_mixed_bit_depths_are_skipped(capsys, tmp_path, rng):
     assert code == 0
     assert "1 image (1 skipped)" in out
     assert "use --range" in err
+
+
+# ---------------------------------------------------------------- flags
+
+
+@pytest.fixture
+def exposures(tmp_path):
+    """Nine mid-gray images, plus a dark, a half-white and a pure-blue one."""
+    d = tmp_path / "exp"
+    d.mkdir()
+    for i in range(9):
+        Image.new("RGB", (4, 4), (120, 120, 120)).save(d / f"ok{i}.png")
+    Image.new("RGB", (4, 4), (10, 10, 10)).save(d / "dark.png")
+    half = Image.new("RGB", (4, 4), (120, 120, 120))
+    half.paste((255, 255, 255), (0, 0, 2, 4))
+    half.save(d / "half.png")
+    Image.new("RGB", (4, 4), (0, 0, 255)).save(d / "blue.png")
+    return d
+
+
+def _flagged(capsys, d, *argv):
+    code, out, _ = run(capsys, "stats", str(d), "--format", "json", *argv)
+    assert code == 0  # flagged files don't change the exit code
+    data = json.loads(out)
+    assert data["images"] == 12  # the totals still cover every image
+    return [Path(f["path"]).stem for f in data["per_file"]]
+
+
+@pytest.mark.parametrize("jobs", ["1", "2"])
+def test_flags_select_files(capsys, exposures, jobs):
+    j = ("-j", jobs)
+    high = ("--flag-above", "clipped_high", "0.4")
+    assert _flagged(capsys, exposures, *j, *high) == ["half"]
+    assert _flagged(capsys, exposures, *j, "--flag-above", "clipped_high", "0.5") == []  # strict
+    assert _flagged(capsys, exposures, *j, "--flag-below", "median", "20") == ["dark"]
+    assert _flagged(capsys, exposures, *j, *high, "--flag-below", "median", "20", "--per-file") == [
+        "dark",
+        "half",
+    ]
+    # RGB: one channel is enough
+    assert _flagged(capsys, exposures, *j, *high, "--channels", "rgb") == ["blue", "half"]
+
+
+def test_flags_text_and_csv(capsys, exposures):
+    rule = ("--flag-above", "clipped_high", "0.4", "--flag-below", "mean", "20")
+    _, out, _ = run(capsys, "stats", str(exposures), *rule)
+    assert "\nflagged 2 of 12: clipped_high > 0.4 or mean < 20\n" in out
+    assert "half.png" in out
+    assert "ok0.png" not in out
+    _, out, _ = run(capsys, "stats", str(exposures), *rule, "--format", "csv")
+    paths = [Path(r["path"]).name for r in csv.DictReader(io.StringIO(out))]
+    assert paths == ["*", "dark.png", "half.png"]
+
+
+@pytest.mark.parametrize(
+    ("stat", "value", "message"),
+    [
+        ("brightness", "1", "STAT must be one of count, mean"),
+        ("mean", "x", "expected a number"),
+        ("mean", "nan", "a finite number"),
+        ("clipped_high", "5", "a fraction from 0 to 1"),
+    ],
+)
+def test_bad_flags(capsys, stat, value, message):
+    with pytest.raises(SystemExit) as exc:
+        main(["stats", "x", "--flag-above", stat, value])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- errors and exit codes

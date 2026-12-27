@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `imghist stats --flag-above STAT VALUE` and `--flag-below STAT VALUE` report only the files
+  past the limits you set, for example `--flag-above clipped_high 0.05`.
+
+### Changed
+
+- 8-bit images are counted by Pillow's C code, with identical results. On a 12 MP image,
+  `get_hist` went from about 70 to 5 ms for grayscale and from about 240 to 18 ms for
+  `channels="rgb"`, the same as Pillow's own `histogram()`. RGB NumPy arrays went from about
+  190 to 40 ms.
+- 16-bit images are counted in chunks, which is about 1.9x faster at 12 MP and uses less memory.
+
 ## [2.1.2] - 2026-11-21
 
 No code changes.

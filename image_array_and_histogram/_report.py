@@ -33,6 +33,7 @@ class Report:
     skipped: int
     integer_axis: bool  # label the right end of the axis with hi - 1 (dtype default ranges)
     per_file: list[tuple[str, StatsDict]] = field(default_factory=list)
+    flag_rule: str = ""  # set when per_file holds only the files matching --flag-above/--flag-below
 
 
 def stats_dicts(stats: HistStats | dict[str, HistStats]) -> StatsDict:
@@ -103,6 +104,8 @@ def render_text(report: Report, width: int) -> str:
         lines.extend(_stats_block(s))
         line = sparkline(counts, width)
         lines += ["", line, _axis(lo, right, len(line))]
+    if report.flag_rule:
+        lines += ["", f"flagged {len(report.per_file):,} of {acc.n_images:,}: {report.flag_rule}"]
     for path, s in report.per_file:
         lines += ["", path]
         for name, sub in [("", s)] if "count" in s else [(k.upper(), s[k]) for k in s]:
@@ -126,7 +129,7 @@ def render_json(report: Report, version: str) -> str:
         "stats": stats_dicts(acc.stats()),
         "counts": acc.counts.tolist(),
     }
-    if report.per_file:
+    if report.per_file or report.flag_rule:
         out["per_file"] = [{"path": p, "stats": s} for p, s in report.per_file]
     return json.dumps(out, indent=2) + "\n"
 

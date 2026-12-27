@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from ._convert import _to_array
+from ._convert import _to_pixels
 from ._histogram import _check_bins, _check_range, _histogram_with_edges, default_range
 from ._types import CHANNEL_NAMES, Channels, ImageInput
 
@@ -204,7 +204,7 @@ def hist_stats(
     """
     n_bins = _check_bins(bins)
     _check_percentiles(percentiles)
-    arr = _to_array(image, channels)
-    rng = default_range(arr) if value_range is None else _check_range(value_range)
-    counts, edges = _histogram_with_edges(arr, n_bins, rng)
+    pixels = _to_pixels(image, channels)
+    rng = default_range(pixels) if value_range is None else _check_range(value_range)
+    counts, edges = _histogram_with_edges(pixels, n_bins, rng)
     return stats_for(counts, edges, percentiles)

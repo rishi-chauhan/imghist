@@ -38,22 +38,24 @@ def main() -> None:
     print(f"{'benchmark':<44} {'ours':>12}  {'reference':>12}  {'ratio':>7}  target")
 
     row(
-        "get_hist uint8 gray vs bincount",
+        "get_hist uint8 gray vs Pillow",
         best(lambda: get_hist(gray)),
-        best(lambda: np.bincount(gray.ravel(), minlength=256)),
+        best(Image.fromarray(gray).histogram),
+        "<= 1.2x",
+    )
+    pil = Image.fromarray(rgb)
+    row(
+        "get_hist RGB image -> gray vs Pillow",
+        best(lambda: get_hist(pil)),
+        best(lambda: pil.convert("L").histogram()),
         "<= 1.2x",
     )
     row(
-        "get_hist uint8 RGB->gray vs PIL convert+bincount",
-        best(lambda: get_hist(rgb)),
-        best(
-            lambda: np.bincount(
-                np.asarray(Image.fromarray(rgb).convert("L")).ravel(), minlength=256
-            )
-        ),
+        "get_hist RGB image channels='rgb' vs Pillow",
+        best(lambda: get_hist(pil, channels="rgb")),
+        best(pil.histogram),
         "<= 1.2x",
     )
-    row("get_hist uint8 channels='rgb'", best(lambda: get_hist(rgb, channels="rgb")))
     row(
         "get_hist uint16 bins=256 vs np.histogram",
         best(lambda: get_hist(gray16, bins=256)),

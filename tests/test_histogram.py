@@ -216,3 +216,45 @@ def test_bad_shapes(shape):
 def test_nan_raises():
     with pytest.raises(ValueError, match="NaN or infinite"):
         get_hist(np.array([[np.nan]]))
+
+
+# ---------------------------------------------------------------- Pillow fast path
+
+
+@pytest.mark.parametrize(
+    "mode", ["1", "L", "P", "LA", "PA", "RGB", "RGBA", "RGBX", "CMYK", "YCbCr", "HSV"]
+)
+@pytest.mark.parametrize(("channels", "pil_mode"), [("gray", "L"), ("rgb", "RGB")])
+def test_every_8_bit_mode_matches_converted_pixels(rng, mode, channels, pil_mode):
+    raw = rng.integers(0, 256, (31, 47, len(Image.new(mode, (1, 1)).getbands())), np.uint8)
+    img = Image.frombytes(
+        mode, (47, 31), (raw > 127).tobytes()[:186] if mode == "1" else raw.tobytes()
+    )
+    if mode in ("P", "PA"):
+        img.putpalette(rng.integers(0, 256, 768, np.uint8).tobytes())
+    px = np.asarray(img.convert(pil_mode)).reshape(31 * 47, -1)
+    for bins, value_range in ((256, (0, 256)), (16, (0, 256)), (10, (3, 200)), (7, (0.5, 99.5))):
+        want = np.stack([np.histogram(c, bins, value_range)[0] for c in px.T])
+        got = get_hist(img, channels=channels, bins=bins, value_range=value_range)
+        assert got.dtype == np.int64
+        np.testing.assert_array_equal(got, want if channels == "rgb" else want[0])
+
+
+def test_8_bit_views_and_lazy_files(rng, tmp_path):
+    a = rng.integers(0, 256, (40, 60, 4), np.uint8)
+    for v in (a[::2, ::-3], a[..., ::-1], np.asfortranarray(a)):
+        np.testing.assert_array_equal(
+            get_hist(v, channels="rgb"),
+            [np.bincount(v[..., i].ravel(), minlength=256) for i in range(3)],
+        )
+    v = a[::-1, ::2, 0]
+    np.testing.assert_array_equal(get_hist(v), np.bincount(v.ravel(), minlength=256))
+    Image.fromarray(a[..., 0]).save(tmp_path / "x.png")
+    with Image.open(tmp_path / "x.png") as img:  # not loaded yet
+        np.testing.assert_array_equal(get_hist(img), np.bincount(a[..., 0].ravel(), minlength=256))
+
+
+def test_uint16_is_exact_across_chunks(rng, monkeypatch):
+    monkeypatch.setattr("image_array_and_histogram._histogram._CHUNK", 7)
+    a = rng.integers(0, 65536, (9, 11), np.uint16)
+    np.testing.assert_array_equal(get_hist(a, bins=65536), np.bincount(a.ravel(), minlength=65536))

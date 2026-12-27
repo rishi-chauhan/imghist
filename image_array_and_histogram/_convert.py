@@ -9,7 +9,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from PIL import Image
 
-from ._types import Channels, ImageInput
+from ._types import Channels, ImageInput, Pixels
 
 # PIL modes whose pixel data is returned as-is (16/32-bit integer or float, single band).
 _NATIVE_MODES = frozenset({"I;16", "I;16B", "I;16L", "I;16N", "I", "F"})
@@ -48,9 +48,6 @@ def _rgb_to_gray(rgb: NDArray[Any]) -> NDArray[Any]:
     """Convert an (H, W, 3) array to (H, W) luma, keeping the input dtype."""
     if rgb.size == 0:
         return np.empty(rgb.shape[:2], dtype=rgb.dtype)
-    if rgb.dtype == np.uint8:
-        # Pillow's C routine: identical results to PIL-image input, and fast.
-        return np.asarray(Image.fromarray(np.ascontiguousarray(rgb)).convert("L"))
     # float32 is enough for 8/16-bit data; wider types need float64 to stay exact.
     work = np.float32 if rgb.dtype.itemsize <= 2 or rgb.dtype == np.float32 else np.float64
     f: NDArray[np.floating[Any]] = rgb.astype(work, copy=False)
@@ -76,15 +73,19 @@ def _pil_to_array(image: Image.Image, channels: Channels) -> NDArray[Any]:
     return np.asarray(image.convert("L" if channels == "gray" else "RGB"))
 
 
-def _to_array(image: ImageInput, channels: Channels) -> NDArray[Any]:
-    """Return (H, W) for ``"gray"`` or (H, W, 3) for ``"rgb"``.
+def _to_pixels(image: ImageInput, channels: Channels) -> Pixels:
+    """Return 8-bit data as an ``L`` or ``RGB`` image, anything else as an array.
 
-    The native dtype is preserved (uint8, uint16, other integers or float);
-    data is never silently down-converted. Booleans become uint8 0/255.
+    Pillow counts and converts 8-bit pixels much faster than NumPy. Arrays are
+    (H, W) for ``"gray"`` or (H, W, 3) for ``"rgb"`` and keep their dtype; data is
+    never silently down-converted. Booleans become 8-bit 0/255.
     """
     _check_channels(channels)
+    mode = "L" if channels == "gray" else "RGB"
     if isinstance(image, Image.Image):
-        return _pil_to_array(image, channels)
+        if image.mode in _NATIVE_MODES:
+            return _pil_to_array(image, channels)
+        return image if image.mode == mode else image.convert(mode)
 
     arr = _check_values(_native_byteorder(np.asarray(image)), "image")
     if arr.ndim == 2:
@@ -92,9 +93,12 @@ def _to_array(image: ImageInput, channels: Channels) -> NDArray[Any]:
             raise ValueError(
                 f"channels='rgb' requires an (H, W, 3) or (H, W, 4) array; got shape {arr.shape}"
             )
-        return arr
+        return Image.fromarray(np.ascontiguousarray(arr)) if arr.dtype == np.uint8 else arr
     if arr.ndim == 3 and arr.shape[-1] in (3, 4):
         rgb = arr[..., :3]
+        if rgb.dtype == np.uint8:
+            img = Image.fromarray(np.ascontiguousarray(rgb))
+            return img if channels == "rgb" else img.convert("L")
         return rgb if channels == "rgb" else _rgb_to_gray(rgb)
     raise ValueError(f"image must have shape (H, W), (H, W, 3) or (H, W, 4); got shape {arr.shape}")
 
